@@ -1,62 +1,32 @@
+require("dotenv").config();
 require("colors");
-var http = require('http');
-var express = require('express' ) ;
-var bodyParser = require('  body-parser' );
-var mongodb = require('mongodb' );
+const http = require("http");
+const path = require("path");
+const express = require("express");
+const { MongoClient } = require("mongodb");
 
-var app = express () ;
-app.use(express.static('./public'));
+const app = express();
+const porta = process.env.PORT || 3000;
+const uri = process.env.MONGODB_URI;
+const cliente = uri ? new MongoClient(uri) : null;
 
-var server = http.createServer(app);
-server.listen(3000)
+app.use(express.static(path.join(__dirname, "public")));
 
+app.get("/inicio", function (requisicao, resposta) {
+    resposta.redirect("/aula1/index.html");
+});
 
+app.post("/inicio", function (requisicao, resposta) {
+    resposta.redirect("/aula1/index.html");
+});
 
-console.log("Servidor rodando".rainbow);
+app.get("/cadastrar", function (requisicao, resposta) {
+    const { nome, email, nascimento } = requisicao.query;
+    console.log(nome, email, nascimento);
+    resposta.send("Dados recebidos");
+});
 
-
-//Exemplos de get e post
-
-app.get('/inicio', function(requisicao, resposta){
-    resposta.redirect('aula1/index.html')
-})
-
-app.post('/inicio', function(requisicao, resposta){
-    resposta.redirect('aula1/index.html')
-})
-
-app.get('/cadastrar', function(requisicao, resposta){
-    let nome = requisicao.query.nome;
-    let email = requisicao.query.email;
-    let senha = requisicao.query.senha;
-    let nascimento = requisicao.query.nascimento;
-
-    console.log(nome, email, senha, nascimento);
-})
-
-const MongoClient = mongodb.MongoClient;
-
-
-const uri = `mongodb+srv://gbarboza19:dRlrodRvHgxLUBpf@gabriel.mltgneq.mongodb.net/?retryWrites=true&w=majority&appName=Gabriel`;
-
-
-const client = new MongoClient(uri, { useNewUrlParser: true });
-
-
-// <h2>Exemplo de cadastro de usuario</h2>
-//<form action="/inicio" method="get">
-//<p>Nome: <input type="text" name="nome"></p>
-//<p>Email: <input type="email" name="email"></p>
-//<p>Senha: <input type="password" name="senha"></p>
-//<p>Nascimento <input type="date" name="data"></p>
-//<input type="submit" value="cadastrar">
-//</form>
-
-//app.get('/cadastrar', function(requisicao, resposta){
-//    let nome = requisicao.query.nome;
-//    let email = requisicao.query.email;
-//    let senha = requisicao.query.senha;
-//    let nascimento = requisicao.query.nascimento;
-
-//    console.log(nome, email, senha, nascimento);
-//})
+http.createServer(app).listen(porta, function () {
+    console.log(`Servidor rodando em http://localhost:${porta}`.rainbow);
+    if (!cliente) console.log("MONGODB_URI não definida: servidor sem banco de dados");
+});

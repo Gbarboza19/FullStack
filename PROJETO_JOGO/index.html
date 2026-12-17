@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robô Saltador</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="cabecalho">
+    <h1>Robô Saltador</h1>
+  </header>
+
+  <main>
+    <p>
+      Ajude o robô a pular as caixas. A velocidade aumenta com o tempo!
+      <br />
+      <strong>Controles:</strong> pressione <kbd>Espaço</kbd> ou toque no jogo para pular.
+    </p>
+
+    <canvas id="telaJogo" width="640" height="360"></canvas>
+    <br />
+    <button id="botaoIniciar">Iniciar Jogo</button>
+    <button id="botaoReiniciar" class="escondido">Reiniciar</button>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

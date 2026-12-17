@@ -1,201 +1,195 @@
-// Setup do Canvas e Contexto
-const canvas = document.getElementById("gameCanvas");
+const canvas = document.getElementById("telaJogo");
 const ctx = canvas.getContext("2d");
-const startBtn = document.getElementById("startBtn");
-const resetBtn = document.getElementById("resetBtn");
+const botaoIniciar = document.getElementById("botaoIniciar");
+const botaoReiniciar = document.getElementById("botaoReiniciar");
 
-// Carregamento das imagens do jogo
-const imgMario = new Image();
-const imgCano = new Image();
-const imgFundo = new Image();
+const gravidade = 0.35;
+const forcaPulo = -13;
+const alturaChao = 90;
+const topoChao = canvas.height - alturaChao;
 
-imgMario.src = "imagens/mario.png";
-imgCano.src = "imagens/cano.png";
-imgFundo.src = "imagens/fundo.png";
-
-// Variáveis do jogo
-let gravity = 0.35; // Gravidade
-let velocity = 0; // Velocidade do Mario
-const chaoAltura = 90; // Altura do chão verde, onde Mario e canos ficam
-
-// Objeto do Mario
-let mario = {
+const robo = {
   x: 50,
-  y: canvas.height - 70, // Posição do Mario
-  width: 48,
-  height: 48,
-  jumping: false // Estado de pulo
+  y: topoChao - 48,
+  largura: 40,
+  altura: 48,
+  pulando: false
 };
 
-// Variáveis de controle do jogo
-let pipes = []; // Armazena os canos
-let frame = 0; // Contador de frames
-let score = 0; // Pontuação atual
-let maxScore = localStorage.getItem("maxScore") || 0; // Recorde salvo
-let gameSpeed = 1.8; // Velocidade do jogo
-let gameRunning = false; // Status do jogo
-let animationFrameId = null; // ID do frame da animação
+let caixas = [];
+let quadro = 0;
+let velocidadeVertical = 0;
+let velocidadeJogo = 1.8;
+let pontuacao = 0;
+let recorde = Number(localStorage.getItem("recorde")) || 0;
+let jogoRodando = false;
 
-// Função para resetar o jogo
-function resetGame() {
-  mario.y = canvas.height - mario.height - chaoAltura; // Reinicia a posição do Mario
-  velocity = 0; // Reinicia a velocidade
-  pipes = []; // Limpa os canos
-  frame = 0; // Reseta o contador de frames
-  score = 0; // Resetar a pontuação
-  gameSpeed = 1.8; // Velocidade inicial do jogo
-  gameRunning = true; // Iniciar o jogo
-  startBtn.disabled = true; // Desabilita o botão de início
-  resetBtn.style.display = "none"; // Esconde o botão de reset
+function desenharFundo() {
+  ctx.fillStyle = "#aee3ff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  cancelAnimationFrame(animationFrameId); // Cancela a animação anterior
-  animate(); // Inicia o loop de animação
+  ctx.fillStyle = "#ffd94d";
+  ctx.beginPath();
+  ctx.arc(560, 60, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#8fc9a3";
+  ctx.beginPath();
+  ctx.arc(140, 330, 130, 0, Math.PI * 2);
+  ctx.arc(400, 350, 170, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#6b7a8f";
+  ctx.fillRect(0, topoChao, canvas.width, alturaChao);
+  ctx.fillStyle = "#4b586b";
+  ctx.fillRect(0, topoChao, canvas.width, 8);
 }
 
-// Função para desenhar o fundo
-function drawBackground() {
-  ctx.drawImage(imgFundo, 0, 0, canvas.width, canvas.height);
+function desenharRobo() {
+  const { x, y } = robo;
+
+  ctx.fillStyle = "#333";
+  ctx.fillRect(x + 19, y, 2, 8);
+  ctx.fillRect(x + 8, y + 40, 8, 8);
+  ctx.fillRect(x + 24, y + 40, 8, 8);
+
+  ctx.fillStyle = "#f28c28";
+  ctx.fillRect(x + 6, y + 6, 28, 18);
+  ctx.fillStyle = "#2a9d8f";
+  ctx.fillRect(x, y + 24, 40, 17);
+
+  ctx.fillStyle = "white";
+  ctx.fillRect(x + 12, y + 11, 6, 7);
+  ctx.fillRect(x + 23, y + 11, 6, 7);
 }
 
-// Função para desenhar o Mario
-function drawMario() {
-  ctx.drawImage(imgMario, mario.x, mario.y, mario.width, mario.height);
-}
-
-// Função para desenhar os canos
-function drawPipes() {
-  pipes.forEach(pipe => {
-    ctx.drawImage(imgCano, pipe.x, pipe.y, pipe.width, pipe.height);
+function desenharCaixas() {
+  caixas.forEach((caixa) => {
+    ctx.fillStyle = "#a9713f";
+    ctx.fillRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
+    ctx.strokeStyle = "#5c3a1c";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(caixa.x + 1, caixa.y + 1, caixa.largura - 2, caixa.altura - 2);
   });
 }
 
-// Função para gerar novos canos
-function spawnPipe() {
-  const pipeHeight = 30 + Math.random() * 40; // Altura aleatória do cano
-  const pipe = {
-    x: canvas.width, // Inicia fora da tela à direita
-    y: canvas.height - pipeHeight - chaoAltura, // Posição vertical do cano
-    width: 24, // Largura do cano
-    height: pipeHeight, // Altura do cano
-    passed: false // Flag para ver se o Mario já passou do cano
-  };
-  pipes.push(pipe); // Adiciona o cano à lista de canos
+function desenharPlacar() {
+  ctx.fillStyle = "black";
+  ctx.font = "20px Arial";
+  ctx.fillText("Pontuação: " + pontuacao, 10, 25);
+  ctx.fillText("Recorde: " + recorde, 10, 50);
 }
 
-// Função para detectar colisões
-function detectCollision(rect1, rect2) {
+function desenharTudo() {
+  desenharFundo();
+  desenharCaixas();
+  desenharRobo();
+  desenharPlacar();
+}
+
+function criarCaixa() {
+  const altura = 30 + Math.random() * 40;
+  caixas.push({
+    x: canvas.width,
+    y: topoChao - altura,
+    largura: 24,
+    altura: altura,
+    passou: false
+  });
+}
+
+function bateu(a, b) {
   return (
-    rect1.x < rect2.x + rect2.width &&
-    rect1.x + rect1.width > rect2.x &&
-    rect1.y < rect2.y + rect2.height &&
-    rect1.y + rect1.height > rect2.y
+    a.x < b.x + b.largura &&
+    a.x + a.largura > b.x &&
+    a.y < b.y + b.altura &&
+    a.y + a.altura > b.y
   );
 }
 
-// Função de animação que é chamada a cada frame
-function animate() {
-  if (!gameRunning) return; // Se o jogo não estiver rodando, não faz nada
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height); // Limpa o canvas a cada frame
-  drawBackground(); // Desenha o fundo
-  frame++; // Incrementa o contador de frames
-
-  if (frame % 120 === 0) spawnPipe(); // Gera um novo cano a cada 120 frames
-
-  velocity += gravity; // Aplica a gravidade ao Mario
-  mario.y += velocity; // Atualiza a posição vertical do Mario
-
-  // Se o Mario atingir o chão, ele para de cair
-  if (mario.y + mario.height > canvas.height - chaoAltura) {
-    mario.y = canvas.height - mario.height - chaoAltura;
-    velocity = 0; // Reinicia a velocidade
-    mario.jumping = false; // O Mario não está mais pulando
+function pular() {
+  if (jogoRodando && !robo.pulando) {
+    velocidadeVertical = forcaPulo;
+    robo.pulando = true;
   }
+}
 
-  // Atualiza a posição dos canos e verifica a pontuação
-  pipes.forEach(pipe => {
-    pipe.x -= gameSpeed; // Movimento dos canos para a esquerda
+function moverRobo() {
+  velocidadeVertical += gravidade;
+  robo.y += velocidadeVertical;
 
-    if (!pipe.passed && pipe.x + pipe.width < mario.x) {
-      score++; // Incrementa a pontuação
-      pipe.passed = true; // Marca que o Mario passou pelo cano
+  if (robo.y + robo.altura > topoChao) {
+    robo.y = topoChao - robo.altura;
+    velocidadeVertical = 0;
+    robo.pulando = false;
+  }
+}
+
+function moverCaixas() {
+  caixas.forEach((caixa) => {
+    caixa.x -= velocidadeJogo;
+
+    if (!caixa.passou && caixa.x + caixa.largura < robo.x) {
+      pontuacao++;
+      caixa.passou = true;
     }
   });
 
-  // Remove canos que saíram da tela
-  pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
-
-  // Verifica se houve colisão
-  for (let pipe of pipes) {
-    if (detectCollision(mario, pipe)) {
-      gameRunning = false; // Se houver colisão, o jogo para
-      cancelAnimationFrame(animationFrameId); // Cancela a animação
-
-      if (score > maxScore) {
-        maxScore = score; // Atualiza o recorde
-        localStorage.setItem("maxScore", maxScore); // Salva o recorde
-      }
-
-      resetBtn.style.display = "inline"; // Exibe o botão de reset
-      return;
-    }
-  }
-
-  // Aumenta a velocidade do jogo a cada 300 frames
-  if (frame % 300 === 0) gameSpeed += 0.2;
-
-  drawMario(); // Desenha o Mario
-  drawPipes(); // Desenha os canos
-
-  // Exibe a pontuação e o recorde
-  ctx.fillStyle = "black";
-  ctx.font = "20px Arial";
-  ctx.fillText("Pontuação: " + score, 10, 25);
-  ctx.fillText("Recorde: " + maxScore, 10, 50);
-
-  animationFrameId = requestAnimationFrame(animate); // Chama o próximo frame de animação
+  caixas = caixas.filter((caixa) => caixa.x + caixa.largura > 0);
 }
 
-// Evento de tecla pressionada (espaço para pular)
-document.addEventListener("keydown", e => {
-  if (e.code === "Space" && !mario.jumping && gameRunning) {
-    velocity = -13; // Dá um impulso para o Mario pular
-    mario.jumping = true; // Marca que o Mario está pulando
+function terminarJogo() {
+  jogoRodando = false;
+
+  if (pontuacao > recorde) {
+    recorde = pontuacao;
+    localStorage.setItem("recorde", recorde);
   }
-});
 
-// Evento para iniciar o jogo ao clicar no botão "Iniciar"
-startBtn.addEventListener("click", () => {
-  if (!gameRunning) {
-    resetGame(); // Reinicia o jogo
-  }
-});
-
-// Evento para resetar o jogo ao clicar no botão "Resetar"
-resetBtn.addEventListener("click", () => {
-  resetGame(); // Reinicia o jogo
-});
-
-// Função para verificar se as imagens foram carregadas
-function checkImagesLoaded() {
-  return new Promise(resolve => {
-    let imagesLoaded = 0;
-    const totalImages = 3; // Número total de imagens
-
-    const imageLoadHandler = () => {
-      imagesLoaded++;
-      if (imagesLoaded === totalImages) {
-        resolve(); // Se todas as imagens foram carregadas, resolve a promise
-      }
-    };
-
-    imgMario.onload = imageLoadHandler;
-    imgCano.onload = imageLoadHandler;
-    imgFundo.onload = imageLoadHandler;
-  });
+  botaoReiniciar.classList.remove("escondido");
 }
 
-// Quando as imagens estiverem carregadas, exibe o botão "Iniciar"
-checkImagesLoaded().then(() => {
-  startBtn.style.display = "inline";
+function animar() {
+  quadro++;
+  if (quadro % 120 === 0) criarCaixa();
+  if (quadro % 300 === 0) velocidadeJogo += 0.2;
+
+  moverRobo();
+  moverCaixas();
+
+  if (caixas.some((caixa) => bateu(robo, caixa))) {
+    terminarJogo();
+  }
+
+  desenharTudo();
+
+  if (jogoRodando) requestAnimationFrame(animar);
+}
+
+function iniciarJogo() {
+  robo.y = topoChao - robo.altura;
+  robo.pulando = false;
+  velocidadeVertical = 0;
+  velocidadeJogo = 1.8;
+  caixas = [];
+  quadro = 0;
+  pontuacao = 0;
+  jogoRodando = true;
+
+  botaoIniciar.classList.add("escondido");
+  botaoReiniciar.classList.add("escondido");
+  requestAnimationFrame(animar);
+}
+
+document.addEventListener("keydown", (evento) => {
+  if (evento.code === "Space" && jogoRodando) {
+    evento.preventDefault();
+    pular();
+  }
 });
+
+canvas.addEventListener("pointerdown", pular);
+botaoIniciar.addEventListener("click", iniciarJogo);
+botaoReiniciar.addEventListener("click", iniciarJogo);
+
+desenharTudo();
