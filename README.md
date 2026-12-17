@@ -18,7 +18,7 @@ Para jogar, abra o arquivo `PROJETO_JOGO/index.html`. Use a tecla Espaço ou toq
 
 ## Como executar o servidor
 
-É preciso ter o [Node.js](https://nodejs.org) 18 ou mais recente.
+É preciso ter o [Node.js](https://nodejs.org) 22 ou mais recente.
 
 ```bash
 cd front_end/servidor
