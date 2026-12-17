@@ -4,7 +4,7 @@
   "description": "meu primeiro servidor web",
   "main": "servidor.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node servidor.js"
   },
   "repository": {
     "type": "git",
@@ -18,6 +18,8 @@
   "homepage": "https://github.com/Gbarboza19/FullStack#readme",
   "dependencies": {
     "colors": "^1.4.0",
-    "express": "^5.1.0"
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "mongodb": "^7.10.1"
   }
 }
